@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src 'self';script-src 'unsafe-inline';style-src 'unsafe-inline';worker-src 'self';manifest-src 'self';connect-src https://lgohekrlsifvcnmnpnhg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src 'self';script-src 'unsafe-inline';style-src 'unsafe-inline';worker-src 'self';manifest-src 'self';connect-src 'self' https://lgohekrlsifvcnmnpnhg.supabase.co">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#08131f">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -13,20 +13,22 @@ input{width:100%;margin:.3rem 0}button{cursor:pointer}
 .al{display:block;width:100%;min-height:5rem;margin:.6rem 0;font-size:1.3rem;font-weight:800;border:0;color:#fff}
 .SOS{background:#d62f45}.INTRUSO{background:#f0c000;color:#171200}.PRESENCIA{background:#14825a}
 .it{padding:.8rem;margin:.5rem 0;border-radius:.6rem;background:#11243a}
-.it.SOS,.it.PRESENCIA{color:#fff}.it button{margin-top:.5rem;display:block}[hidden]{display:none!important}#alarm{position:fixed;inset:0;background:#8f1022;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:1.5rem;text-align:center;font-size:1.5rem}#stop{min-height:8rem;font-size:1.5rem;font-weight:800;background:#fff;color:#111}
+.it.SOS,.it.PRESENCIA{color:#fff}.it button{margin-top:.5rem;display:block}.msg{font-size:1.5rem;font-weight:900;text-transform:uppercase;background:#fff;color:#111;border-radius:.5rem;padding:.6rem;margin:.5rem 0;overflow-wrap:anywhere}.big .msg,#alarm .msg{font-size:2.6rem;line-height:1.15}select{width:100%;font:inherit;padding:.75rem;margin:.3rem 0}[hidden]{display:none!important}.big{font-size:1.7rem;font-weight:800;border:4px solid #fff;padding:1.2rem}.big.SOS{background:#d62f45}.big.PRESENCIA{background:#14825a}.big.INTRUSO{background:#f0c000;color:#171200}.big button{width:100%;font-size:1.4rem;background:#fff;color:#111}#upd,#muted{width:100%;background:#f0c000;color:#171200;font-weight:800;margin:.4rem 0}#alarm{position:fixed;inset:0;background:#8f1022;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:1.5rem;text-align:center;font-size:1.5rem}#stop{min-height:8rem;font-size:1.5rem;font-weight:800;background:#fff;color:#111}
 </style></head><body>
-<h1>Círculo Privado <small>v3</small></h1><p id="st" role="status"></p>
+<h1>Círculo Privado <small>v7</small></h1><button id="upd" hidden>🔄 Hay una actualización. Tocá acá.</button><p id="st" role="status"></p><button id="install">📲 Instalar app</button><p id="how"></p>
 <section id="join">
 <input id="code" placeholder="Código de invitación" autocomplete="off">
 <input id="nick" placeholder="Tu apodo" maxlength="30">
 <button id="enter">Entrar</button>
 </section>
 <main id="app" hidden>
+<button id="muted" hidden></button><button id="mute">🔕 Silenciar notificaciones 8 horas</button>
 <button id="push">🔔 Activar notificaciones</button><p id="ps"></p>
 <button class="al SOS" data-k="SOS">SOS · EMERGENCIA</button>
 <button class="al INTRUSO" data-k="INTRUSO">⚠️ INTRUSO</button>
 <button class="al PRESENCIA" data-k="PRESENCIA">🫡 AVISO DE PRESENCIA</button>
 <h2>Avisos de los últimos 15 minutos</h2><div id="alerts"></div>
+<h2>Sonido de alarma</h2><select id="tone"><option value="0">Sirena</option><option value="1">Pitidos rápidos</option><option value="2">Campana</option></select><button id="try">🔊 Probar sonido</button>
 <h2>Integrantes</h2><div id="members"></div>
 <button id="inv" hidden>Crear invitación</button><p id="newcode"></p>
 <button id="out">Salir de este teléfono</button>
@@ -34,6 +36,7 @@ input{width:100%;margin:.3rem 0}button{cursor:pointer}
 <div id="alarm" hidden><p id="what"></p><button id="stop">DETENER ALARMA · RECIBIDO</button><p>Si no suena, tocá la pantalla.</p></div>
 <script>
 const URL_='https://lgohekrlsifvcnmnpnhg.supabase.co/rest/v1/rpc/',KEY='sb_publishable_EFPEs9FAbZ5RYQpTBloE9A_F5DVR0j_';
+const V=7;
 const $=id=>document.getElementById(id);
 let session=localStorage.getItem('cp'),ctx,busy=false,ringing=null,timer;
 const ERR={unauthorized:'Tu acceso venció o fue anulado. Pedí otra invitación.',invalid_invite:'La invitación no sirve o ya venció.',rate_limited:'Demasiados avisos. Esperá un minuto.'};
@@ -51,15 +54,20 @@ function fail(e){
 function forget(){navigator.serviceWorker?.getRegistration().then(g=>g?.pushManager.getSubscription()).then(x=>x?.unsubscribe());localStorage.removeItem('cp');session=null;alarm(null);show()}
 function show(){$('join').hidden=!!session;$('app').hidden=!session}
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+const TONES=[['square',[[960,0,.38],[720,.4,.38]]],['square',[[1500,0,.1],[1500,.18,.1],[1500,.36,.1],[1500,.54,.1]]],['triangle',[[660,0,.45],[880,.2,.6]]]];
+$('tone').value=localStorage.getItem('cp_tone')||'0';
+$('tone').onchange=()=>localStorage.setItem('cp_tone',$('tone').value);
 function beep(){
   if(navigator.vibrate)navigator.vibrate([600,200]);
   if(!ctx)return;
-  [960,720].forEach((f,i)=>{const o=ctx.createOscillator(),t=ctx.currentTime+i*.4;o.type='square';o.frequency.value=f;o.connect(ctx.destination);o.start(t);o.stop(t+.38)});
+  const [type,notes]=TONES[$('tone').value]||TONES[0];
+  notes.forEach(([f,at,len])=>{const o=ctx.createOscillator(),t=ctx.currentTime+at;o.type=type;o.frequency.value=f;o.connect(ctx.destination);o.start(t);o.stop(t+len)});
 }
-const label=a=>`${a.kind==='PRESENCIA'?'AVISO DE PRESENCIA':a.kind} · ${a.place}`;
+$('try').onclick=()=>{ctx??=new AudioContext();ctx.resume().then(beep)};
+const kindName=a=>a.kind==='PRESENCIA'?'AVISO DE PRESENCIA':a.kind;
 function alarm(a){
   ringing=a;$('alarm').hidden=!a;
-  if(a){$('what').textContent=label(a)+' · envió '+a.sender;timer??=setInterval(beep,900)}
+  if(a){$('what').replaceChildren(el('div',kindName(a)),el('div',a.place,'msg'),el('div','Envió '+a.sender));timer??=setInterval(beep,900)}
   else{clearInterval(timer);timer=null;navigator.vibrate?.(0)}
 }
 $('stop').onclick=async()=>{
@@ -73,9 +81,13 @@ async function load(){
     const [al,ms]=await Promise.all([rpc('cp_alerts',{p_session:session}),rpc('cp_members',{p_session:session})]);
     const me=ms.find(m=>m.is_me);
     alarm(al.find(a=>!a.mine&&!a.acked)||null);
+    await mute(null);
     $('alerts').replaceChildren(...al.map(a=>{
-      const d=el('div',`${label(a)} · ${new Date(a.created).toLocaleTimeString('es-UY')}`,'it '+a.kind);
+      const read=a.mine?a.acked_by.length>0:a.acked_by.includes(me.nick);
+      const d=el('div',`${kindName(a)} · ${new Date(a.created).toLocaleTimeString('es-UY')}`,'it '+a.kind+(read?'':' big'));
+      d.append(el('div',a.place,'msg'));
       d.append(el('div',(a.mine?'✅ ENVIADO por vos. ':'Envió '+a.sender+'. ')+'Recibido: '+(a.acked_by.join(', ')||'nadie todavía')));
+      if(!read&&!a.mine){const b=el('button','RECIBIDO');b.onclick=()=>act('cp_ack',{p_alert:a.id});d.append(b)}
       return d}));
     if(!al.length)$('alerts').textContent='No hay avisos.';
     $('inv').hidden=!me.can_manage;
@@ -101,13 +113,26 @@ async function push(ask){
   }catch(e){$('ps').textContent='⚠️ No se activaron las notificaciones. Revisá el permiso; en iPhone, abrí la app desde la pantalla de inicio.'}
 }
 $('push').onclick=()=>push(true);
+async function mute(h){
+  const u=await rpc('cp_mute',{p_session:session,p_hours:h});
+  $('muted').hidden=!u;$('mute').hidden=!!u;
+  if(u)$('muted').textContent='🔕 SILENCIADO hasta las '+new Date(u).toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit'})+'. Tocá para activar.';
+}
+const doMute=h=>mute(h).catch(fail);
+$('mute').onclick=()=>confirm('No te van a sonar las alarmas, ni las SOS, por 8 horas. ¿Silenciar?')&&doMute(8);
+$('muted').onclick=()=>doMute(0);
+async function update(){
+  try{const t=await(await fetch('index.html?t='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const V=(\d+);/)||[])[1];
+  if(n>V){$('upd').hidden=false;$('upd').onclick=()=>location.replace('?v='+n)}}catch{}
+}
+update();setInterval(update,300000);
 $('enter').onclick=async()=>{
   const nick=$('nick').value.trim();
   if(!nick){$('st').textContent='Escribí tu apodo.';return}
   try{session=await rpc('cp_redeem',{p_token:$('code').value.trim(),p_nick:nick});localStorage.setItem('cp',session);$('code').value='';show();load();push(false)}catch(e){fail(e)}
 };
 document.querySelectorAll('.al').forEach(b=>b.onclick=async()=>{
-  const place=prompt(b.textContent+'\n¿Puesto o lugar? (Aceptar envía)')?.trim().slice(0,30);
+  const place=prompt(b.textContent+'\nPuesto o mensaje (Aceptar envía)')?.trim().slice(0,30);
   if(!place)return;
   const id=await act('cp_alert',{p_kind:b.dataset.k,p_event:Date.now()+'-'+Math.random().toString(36).slice(2),p_place:place});
   if(id)$('st').textContent='✅ Alarma ENVIADA. Esperá los RECIBIDO.';
@@ -115,5 +140,13 @@ document.querySelectorAll('.al').forEach(b=>b.onclick=async()=>{
 $('inv').onclick=async()=>{const c=await act('cp_invite',{});if(c){$('newcode').textContent='Código (un solo uso, 10 minutos): '+c;navigator.clipboard?.writeText(c)}};
 $('out').onclick=()=>confirm('Para volver a entrar vas a necesitar otra invitación. ¿Salir?')&&forget();
 addEventListener('pointerdown',()=>{ctx??=new AudioContext();ctx.resume()});
+let installEvent=null;
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('install').hidden=true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('how').textContent=''});
+addEventListener('appinstalled',()=>{$('install').hidden=true;$('how').textContent='App instalada.'});
+$('install').onclick=async()=>{
+  if(installEvent){installEvent.prompt();installEvent=null;return}
+  $('how').textContent=/iPhone|iPad/.test(navigator.userAgent)?'En Safari: Compartir y luego Agregar a inicio.':'Este navegador no ofrece instalar ahora. Si ya está instalada, buscala entre tus apps. Si no, abrí este enlace en Chrome actualizado (no desde WhatsApp ni en incógnito) o en Samsung Internet. Podés usarla igual desde Chrome.';
+};
 show();load();push(false);setInterval(load,5000);
 </script></body></html>

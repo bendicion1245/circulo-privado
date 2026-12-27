@@ -13,13 +13,12 @@ input{width:100%;margin:.3rem 0}button{cursor:pointer}
 .al{display:block;width:100%;min-height:5rem;margin:.6rem 0;font-size:1.3rem;font-weight:800;border:0;color:#fff}
 .SOS{background:#d62f45}.INTRUSO{background:#f0c000;color:#171200}.PRESENCIA{background:#14825a}
 .it{padding:.8rem;margin:.5rem 0;border-radius:.6rem;background:#11243a}
-.it.SOS,.it.PRESENCIA{color:#fff}.it button{margin-top:.5rem;display:block}[hidden]{display:none}
+.it.SOS,.it.PRESENCIA{color:#fff}.it button{margin-top:.5rem;display:block}[hidden]{display:none!important}#alarm{position:fixed;inset:0;background:#8f1022;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:1.5rem;text-align:center;font-size:1.5rem}#stop{min-height:8rem;font-size:1.5rem;font-weight:800;background:#fff;color:#111}
 </style></head><body>
 <h1>Círculo Privado</h1><p id="st" role="status"></p>
 <section id="join">
 <input id="code" placeholder="Código de invitación" autocomplete="off">
 <input id="nick" placeholder="Tu apodo" maxlength="30">
-<input id="post" placeholder="Tu número de puesto" inputmode="numeric" maxlength="5">
 <button id="enter">Entrar</button>
 </section>
 <main id="app" hidden>
@@ -32,11 +31,12 @@ input{width:100%;margin:.3rem 0}button{cursor:pointer}
 <button id="inv" hidden>Crear invitación</button><p id="newcode"></p>
 <button id="out">Salir de este teléfono</button>
 </main>
+<div id="alarm" hidden><p id="what"></p><button id="stop">DETENER ALARMA · RECIBIDO</button><p>Si no suena, tocá la pantalla.</p></div>
 <script>
 const URL_='https://lgohekrlsifvcnmnpnhg.supabase.co/rest/v1/rpc/',KEY='sb_publishable_EFPEs9FAbZ5RYQpTBloE9A_F5DVR0j_';
 const $=id=>document.getElementById(id);
-let session=localStorage.getItem('cp'),seen=null,ctx,busy=false;
-const ERR={unauthorized:'Tu acceso venció o fue anulado. Pedí otra invitación.',invalid_invite:'La invitación no sirve o ya venció.',rate_limited:'Demasiados avisos. Esperá un minuto.',members_grp_post:'Ese número de puesto ya está en uso.'};
+let session=localStorage.getItem('cp'),ctx,busy=false,ringing=null,timer;
+const ERR={unauthorized:'Tu acceso venció o fue anulado. Pedí otra invitación.',invalid_invite:'La invitación no sirve o ya venció.',rate_limited:'Demasiados avisos. Esperá un minuto.'};
 async function rpc(fn,args){
   const r=await fetch(URL_+fn,{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(10000)});
   const t=await r.text(),d=t?JSON.parse(t):null;
@@ -48,33 +48,42 @@ function fail(e){
   $('st').textContent=k?ERR[k]:e.server?'No se pudo completar la acción.':'Sin conexión. NO se envió ni se actualizó.';
   if(k==='unauthorized')forget();
 }
-function forget(){navigator.serviceWorker?.getRegistration().then(g=>g?.pushManager.getSubscription()).then(x=>x?.unsubscribe());localStorage.removeItem('cp');session=null;seen=null;show()}
+function forget(){navigator.serviceWorker?.getRegistration().then(g=>g?.pushManager.getSubscription()).then(x=>x?.unsubscribe());localStorage.removeItem('cp');session=null;alarm(null);show()}
 function show(){$('join').hidden=!!session;$('app').hidden=!session}
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
-function ring(){
-  if(navigator.vibrate)navigator.vibrate([400,150,400,150,400]);
+function beep(){
+  if(navigator.vibrate)navigator.vibrate([600,200]);
   if(!ctx)return;
-  const o=ctx.createOscillator();o.frequency.value=880;o.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.8);
+  [960,720].forEach((f,i)=>{const o=ctx.createOscillator(),t=ctx.currentTime+i*.4;o.type='square';o.frequency.value=f;o.connect(ctx.destination);o.start(t);o.stop(t+.38)});
 }
+const label=a=>`${a.kind==='PRESENCIA'?'AVISO DE PRESENCIA':a.kind} · ${a.place}`;
+function alarm(a){
+  ringing=a;$('alarm').hidden=!a;
+  if(a){$('what').textContent=label(a)+' · envió '+a.sender;timer??=setInterval(beep,900)}
+  else{clearInterval(timer);timer=null;navigator.vibrate?.(0)}
+}
+$('stop').onclick=async()=>{
+  const a=ringing;if(!a)return;alarm(null);
+  navigator.serviceWorker?.getRegistration().then(g=>g?.getNotifications()).then(n=>n?.forEach(x=>x.close()));
+  await act('cp_ack',{p_alert:a.id});
+};
 async function load(){
   if(!session||busy)return;busy=true;
   try{
     const [al,ms]=await Promise.all([rpc('cp_alerts',{p_session:session}),rpc('cp_members',{p_session:session})]);
     const me=ms.find(m=>m.is_me);
-    if(seen&&al.some(a=>!seen.has(a.id)))ring();
-    seen=new Set(al.map(a=>a.id));
+    alarm(al.find(a=>!a.mine&&!a.acked)||null);
     $('alerts').replaceChildren(...al.map(a=>{
-      const d=el('div',`${a.kind==='PRESENCIA'?'AVISO DE PRESENCIA':a.kind} · Puesto ${a.post} · ${new Date(a.created).toLocaleTimeString('es-UY')}`,'it '+a.kind);
-      d.append(el('div','Recibido por puestos: '+(a.acked_posts.join(', ')||'nadie todavía')));
-      if(!a.acked_posts.includes(me.post)){const b=el('button','RECIBIDO');b.onclick=()=>act('cp_ack',{p_alert:a.id});d.append(b)}
+      const d=el('div',`${label(a)} · ${new Date(a.created).toLocaleTimeString('es-UY')}`,'it '+a.kind);
+      d.append(el('div',(a.mine?'✅ ENVIADO por vos. ':'Envió '+a.sender+'. ')+'Recibido: '+(a.acked_by.join(', ')||'nadie todavía')));
       return d}));
     if(!al.length)$('alerts').textContent='No hay avisos.';
     $('inv').hidden=!me.can_manage;
     $('members').replaceChildren(...ms.map(m=>{
-      const d=el('div',`Puesto ${m.post} · ${m.nick}${m.is_me?' (vos)':''}`,'it');
+      const d=el('div',m.nick+(m.is_me?' (vos)':''),'it');
       if(me.can_manage&&!m.is_me){const b=el('button','Quitar del grupo');b.onclick=()=>confirm(`¿Quitar a ${m.nick}?`)&&act('cp_revoke',{p_member:m.id});d.append(b)}
       return d}));
-    $('st').textContent='Conectado. Actualizado '+new Date().toLocaleTimeString('es-UY');
+    if(!$('st').textContent.startsWith('✅'))$('st').textContent='Conectado. Actualizado '+new Date().toLocaleTimeString('es-UY');
   }catch(e){fail(e)}finally{busy=false}
 }
 async function act(fn,args){try{const d=await rpc(fn,{p_session:session,...args});load();return d}catch(e){fail(e)}}
@@ -93,14 +102,15 @@ async function push(ask){
 }
 $('push').onclick=()=>push(true);
 $('enter').onclick=async()=>{
-  const nick=$('nick').value.trim(),post=$('post').value.trim();
-  if(!nick||!/^\d{1,5}$/.test(post)){$('st').textContent='Escribí tu apodo y un puesto con números.';return}
-  try{session=await rpc('cp_redeem',{p_token:$('code').value.trim(),p_nick:nick,p_post:post});localStorage.setItem('cp',session);$('code').value='';show();load();push(false)}catch(e){fail(e)}
+  const nick=$('nick').value.trim();
+  if(!nick){$('st').textContent='Escribí tu apodo.';return}
+  try{session=await rpc('cp_redeem',{p_token:$('code').value.trim(),p_nick:nick});localStorage.setItem('cp',session);$('code').value='';show();load();push(false)}catch(e){fail(e)}
 };
 document.querySelectorAll('.al').forEach(b=>b.onclick=async()=>{
-  if(!confirm('¿Enviar '+b.textContent+'?'))return;
-  const id=await act('cp_alert',{p_kind:b.dataset.k,p_event:Date.now()+'-'+Math.random().toString(36).slice(2)});
-  if(id)$('st').textContent='Aviso enviado al servidor. Esperá los RECIBIDO.';
+  const place=prompt(b.textContent+'\n¿Puesto o lugar? (Aceptar envía)')?.trim().slice(0,30);
+  if(!place)return;
+  const id=await act('cp_alert',{p_kind:b.dataset.k,p_event:Date.now()+'-'+Math.random().toString(36).slice(2),p_place:place});
+  if(id)$('st').textContent='✅ Alarma ENVIADA. Esperá los RECIBIDO.';
 });
 $('inv').onclick=async()=>{const c=await act('cp_invite',{});if(c){$('newcode').textContent='Código (un solo uso, 10 minutos): '+c;navigator.clipboard?.writeText(c)}};
 $('out').onclick=()=>confirm('Para volver a entrar vas a necesitar otra invitación. ¿Salir?')&&forget();

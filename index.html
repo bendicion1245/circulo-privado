@@ -15,7 +15,7 @@ input{width:100%;margin:.3rem 0}button{cursor:pointer}
 .it{padding:.8rem;margin:.5rem 0;border-radius:.6rem;background:#11243a}
 .it.SOS,.it.PRESENCIA{color:#fff}.it button{margin-top:.5rem;display:block}.msg{font-size:1.5rem;font-weight:900;text-transform:uppercase;background:#fff;color:#111;border-radius:.5rem;padding:.6rem;margin:.5rem 0;overflow-wrap:anywhere}.big .msg,#alarm .msg{font-size:2.6rem;line-height:1.15}select{width:100%;font:inherit;padding:.75rem;margin:.3rem 0}[hidden]{display:none!important}.big{font-size:1.7rem;font-weight:800;border:4px solid #fff;padding:1.2rem}.big.SOS{background:#d62f45}.big.PRESENCIA{background:#14825a}.big.INTRUSO{background:#f0c000;color:#171200}.big button{width:100%;font-size:1.4rem;background:#fff;color:#111}#upd,#muted{width:100%;background:#f0c000;color:#171200;font-weight:800;margin:.4rem 0}#alarm{position:fixed;inset:0;background:#8f1022;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:1.5rem;text-align:center;font-size:1.5rem}#stop{min-height:8rem;font-size:1.5rem;font-weight:800;background:#fff;color:#111}
 </style></head><body>
-<h1>Círculo Privado <small>v9</small></h1><button id="upd" hidden>🔄 Hay una actualización. Tocá acá.</button><p id="st" role="status"></p><button id="install">📲 Instalar app</button><p id="how"></p>
+<h1>Círculo Privado <small>v10</small></h1><button id="upd" hidden>🔄 Hay una actualización. Tocá acá.</button><p id="st" role="status"></p><button id="install">📲 Instalar app</button><p id="how"></p>
 <section id="join">
 <input id="code" placeholder="Código de invitación" autocomplete="off">
 <input id="nick" placeholder="Tu apodo" maxlength="30">
@@ -36,7 +36,7 @@ input{width:100%;margin:.3rem 0}button{cursor:pointer}
 <div id="alarm" hidden><p id="what"></p><button id="stop">DETENER ALARMA · RECIBIDO</button><p>Si no suena, tocá la pantalla.</p></div>
 <script>
 const URL_='https://lgohekrlsifvcnmnpnhg.supabase.co/rest/v1/rpc/',KEY='sb_publishable_EFPEs9FAbZ5RYQpTBloE9A_F5DVR0j_';
-const V=9;
+const V=10;
 const $=id=>document.getElementById(id);
 let session=localStorage.getItem('cp'),ctx,busy=false,ringing=null,timer;
 const ERR={unauthorized:'Tu acceso venció o fue anulado. Pedí otra invitación.',invalid_invite:'La invitación no sirve o ya venció.',rate_limited:'Demasiados avisos. Esperá un minuto.'};
@@ -110,7 +110,11 @@ async function push(ask){
     const sub=await g.pushManager.getSubscription()||await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))});
     await rpc('cp_subscribe',{p_session:session,p_sub:sub.toJSON()});
     $('ps').textContent='Notificaciones activadas en este teléfono.';$('push').hidden=true;
-  }catch(e){$('ps').textContent='⚠️ No se activaron las notificaciones. Revisá el permiso; en iPhone, abrí la app desde la pantalla de inicio.'}
+  }catch(e){
+    const p=window.Notification?Notification.permission:'no existe';
+    const why=e.message==='no'?'Este navegador no admite notificaciones. Usá Chrome.':p==='denied'?'El permiso está BLOQUEADO. En Chrome tocá el ícono a la izquierda de la dirección, Permisos, Notificaciones, Permitir.':p!=='granted'?'No se concedió el permiso. Revisá que Chrome tenga permitidas las notificaciones en los Ajustes del teléfono.':e.message.includes('invalid_sub')?'El servicio de avisos de este navegador no es compatible. Usá Chrome.':'El teléfono no pudo registrarse para recibir avisos.';
+    $('ps').textContent=`⚠️ ${why} [Detalle: ${p} / ${e.name}: ${e.message}]`;
+  }
 }
 $('push').onclick=()=>push(true);
 async function mute(h){

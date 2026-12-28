@@ -15,7 +15,7 @@ input{width:100%;margin:.3rem 0}button{cursor:pointer}
 .it{padding:.8rem;margin:.5rem 0;border-radius:.6rem;background:#11243a}
 .it.SOS,.it.PRESENCIA{color:#fff}.it button{margin-top:.5rem;display:block}.msg{font-size:1.5rem;font-weight:900;text-transform:uppercase;background:#fff;color:#111;border-radius:.5rem;padding:.6rem;margin:.5rem 0;overflow-wrap:anywhere}.big .msg,#alarm .msg{font-size:2.6rem;line-height:1.15}select{width:100%;font:inherit;padding:.75rem;margin:.3rem 0}[hidden]{display:none!important}.big{font-size:1.7rem;font-weight:800;border:4px solid #fff;padding:1.2rem}.big.SOS{background:#d62f45}.big.PRESENCIA{background:#14825a}.big.INTRUSO{background:#f0c000;color:#171200}.big button{width:100%;font-size:1.4rem;background:#fff;color:#111}#upd,#muted{width:100%;background:#f0c000;color:#171200;font-weight:800;margin:.4rem 0}#alarm{position:fixed;inset:0;background:#8f1022;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:1.5rem;text-align:center;font-size:1.5rem}#stop{min-height:8rem;font-size:1.5rem;font-weight:800;background:#fff;color:#111}
 </style></head><body>
-<h1>Círculo Privado <small>v11</small></h1><button id="upd" hidden>🔄 Hay una actualización. Tocá acá.</button><p id="st" role="status"></p><button id="install">📲 Instalar app</button><p id="how"></p>
+<h1>Círculo Privado <small>v12</small></h1><button id="upd" hidden>🔄 Hay una actualización. Tocá acá.</button><p id="st" role="status"></p><button id="install">📲 Instalar app</button><p id="how"></p>
 <section id="join">
 <input id="code" placeholder="Código de invitación" autocomplete="off">
 <input id="nick" placeholder="Tu apodo" maxlength="30">
@@ -36,7 +36,7 @@ input{width:100%;margin:.3rem 0}button{cursor:pointer}
 <div id="alarm" hidden><p id="what"></p><button id="stop">DETENER ALARMA · RECIBIDO</button><p>Si no suena, tocá la pantalla.</p></div>
 <script>
 const URL_='https://lgohekrlsifvcnmnpnhg.supabase.co/rest/v1/rpc/',KEY='sb_publishable_EFPEs9FAbZ5RYQpTBloE9A_F5DVR0j_';
-const V=11;
+const V=12;
 const $=id=>document.getElementById(id);
 let session=localStorage.getItem('cp'),ctx,busy=false,ringing=null,timer;
 const ERR={nick_taken:'Ese apodo es del administrador. Usá otro.',unauthorized:'Tu acceso venció o fue anulado. Pedí otra invitación.',invalid_invite:'La invitación no sirve o ya venció.',rate_limited:'Demasiados avisos. Esperá un minuto.'};
@@ -133,7 +133,7 @@ update();setInterval(update,300000);
 $('enter').onclick=async()=>{
   const nick=$('nick').value.trim();
   if(!nick){$('st').textContent='Escribí tu apodo.';return}
-  try{session=await rpc('cp_redeem',{p_token:$('code').value.trim(),p_nick:nick});localStorage.setItem('cp',session);$('code').value='';show();load();push(false)}catch(e){fail(e)}
+  try{session=await rpc('cp_redeem',{p_token:($('code').value.match(/[0-9a-f]{64}/i)?.[0]||'').toLowerCase(),p_nick:nick});localStorage.setItem('cp',session);$('code').value='';show();load();push(false)}catch(e){fail(e)}
 };
 document.querySelectorAll('.al').forEach(b=>b.onclick=async()=>{
   const place=prompt(b.textContent+'\nPuesto o mensaje (Aceptar envía)')?.trim().slice(0,30);
@@ -143,7 +143,7 @@ document.querySelectorAll('.al').forEach(b=>b.onclick=async()=>{
 });
 $('inv').onclick=async()=>{
   const c=await act('cp_invite',{});if(!c)return;
-  const msg=`Abrí este enlace en Chrome (en iPhone, Safari) y tocá Entrar. Vale 10 minutos y una sola vez:\n${location.origin+location.pathname}#c=${c}\n\nSi pide código: ${c}`;
+  const msg=`CÍRCULO — invitación (vale 10 minutos, una sola vez)\n\n1) ENLACE (en Chrome; en iPhone, Safari):\n\n${location.origin+location.pathname}#c=${c}\n\n\n2) CÓDIGO (solo si lo pide):\n\n${c}`;
   const share=async()=>{try{await navigator.share({text:msg})}catch{navigator.clipboard?.writeText(msg).catch(()=>{});$('newcode').textContent='Copiá y enviá este mensaje: '+msg}};
   $('newcode').textContent='Invitación creada.';$('send').hidden=false;$('send').onclick=share;share();
 };

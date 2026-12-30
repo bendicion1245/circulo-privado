@@ -21,7 +21,7 @@ button.al.INTRUSO{background:radial-gradient(circle at 35% 28%,#ffe879,#f0c000 4
 button.al:active,button.al.holding{transform:translateY(.4rem)}button.al.holding{border-color:#fff}
 .cap{margin:1.1rem 0 0;font-size:.85rem;color:#9fc0dc}
 </style></head><body>
-<h1>Círculo Privado <small>v18</small></h1><button id="upd" hidden>🔄 Hay una actualización. Tocá acá.</button><p id="st" role="status"></p><button id="install">📲 Instalar app</button><p id="how"></p>
+<h1>Círculo Privado <small>v19</small></h1><button id="upd" hidden>🔄 Hay una actualización. Tocá acá.</button><p id="st" role="status"></p><button id="install">📲 Instalar app</button><p id="how"></p>
 <section id="join">
 <input id="code" placeholder="Código de invitación" autocomplete="off">
 <input id="nick" placeholder="Tu apodo" maxlength="30">
@@ -44,7 +44,7 @@ button.al:active,button.al.holding{transform:translateY(.4rem)}button.al.holding
 <div id="alarm" hidden><p id="what"></p><button id="stop">DETENER ALARMA · RECIBIDO</button><p>Si no suena, tocá la pantalla.</p></div>
 <script>
 const URL_='https://lgohekrlsifvcnmnpnhg.supabase.co/rest/v1/rpc/',KEY='sb_publishable_EFPEs9FAbZ5RYQpTBloE9A_F5DVR0j_';
-const V=18;
+const V=19;
 const $=id=>document.getElementById(id);
 const COOKIE=v=>document.cookie=`cp=${v};path=${location.pathname};max-age=${v?2592000:0};SameSite=Strict;Secure`;
 let session=localStorage.getItem('cp')||(document.cookie.match(/(?:^|; )cp=([0-9a-f]+)/)||[])[1]||null;
@@ -109,6 +109,10 @@ async function load(){
     $('members').replaceChildren(...ms.map(m=>{
       const d=el('div',m.is_me?(m.sees?m.nick+' (vos)':'Vos'):m.nick,'it');
       if(me.can_manage&&!m.is_me){const v=el('button',m.sees?'🙈 Que no vea nombres':'👁 Dejarle ver nombres');v.onclick=()=>act('cp_see',{p_member:m.id,p_see:!m.sees});d.append(v);const b=el('button','Quitar del grupo');b.onclick=()=>confirm(`¿Quitar a ${m.nick}?`)&&act('cp_revoke',{p_member:m.id});d.append(b)}
+      if(me.can_manage){
+        d.append(el('div',m.push?'✅ Notificaciones activadas':'⚠️ SIN notificaciones: no recibe con la app cerrada'));
+        if(!m.push&&!m.is_me){const b=el('button','📨 Recordarle');b.onclick=async()=>{const text='Abrí la app Círculo, tocá «Activar notificaciones» y después «Permitir». Sin eso no te llegan las alertas.';try{await navigator.share({text})}catch(e){if(e.name!=='AbortError')navigator.clipboard?.writeText(text)}};d.append(b)}
+      }
       return d}));
     if(!$('st').textContent.startsWith('✅'))$('st').textContent='Conectado. Actualizado '+new Date().toLocaleTimeString('es-UY');
   }catch(e){fail(e)}finally{busy=false}

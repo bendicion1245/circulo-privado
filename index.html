@@ -10,12 +10,18 @@ body{margin:0 auto;max-width:30rem;padding:1rem;background:#08131f;color:#eef6ff
 h1{font-size:1.3rem;letter-spacing:.04em}h2{font-size:1.05rem;margin-top:1.6rem}
 input,button{box-sizing:border-box;font:inherit;border-radius:.6rem;border:1px solid #2c4763;padding:.75rem;background:#11243a;color:inherit}
 input{width:100%;margin:.3rem 0}button{cursor:pointer}
-.al{display:block;width:100%;min-height:5rem;margin:.6rem 0;font-size:1.3rem;font-weight:800;border:0;color:#fff}
+
 .SOS{background:#d62f45}.INTRUSO{background:#f0c000;color:#171200}.PRESENCIA{background:#14825a}
 .it{padding:.8rem;margin:.5rem 0;border-radius:.6rem;background:#11243a}
-.it.SOS,.it.PRESENCIA{color:#fff}.it button{margin-top:.5rem;display:block}.msg{font-size:1.5rem;font-weight:900;text-transform:uppercase;background:#fff;color:#111;border-radius:.5rem;padding:.6rem;margin:.5rem 0;overflow-wrap:anywhere}.big .msg,#alarm .msg{font-size:2.6rem;line-height:1.15}select{width:100%;font:inherit;padding:.75rem;margin:.3rem 0}.al{width:13rem;height:13rem;min-height:0;border-radius:50%;margin:1rem auto;font-size:1.6rem;box-shadow:0 0 0 .4rem #2c4763}.al.SOS{width:15rem;height:15rem;font-size:2.4rem}.al{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.al.SOS{touch-action:none}.al.holding{box-shadow:0 0 0 1rem #fff}[hidden]{display:none!important}.big{font-size:1.7rem;font-weight:800;border:4px solid #fff;padding:1.2rem}.big.SOS{background:#d62f45}.big.PRESENCIA{background:#14825a}.big.INTRUSO{background:#f0c000;color:#171200}.big button{width:100%;font-size:1.4rem;background:#fff;color:#111}#upd,#muted{width:100%;background:#f0c000;color:#171200;font-weight:800;margin:.4rem 0}#alarm{position:fixed;inset:0;background:#8f1022;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:1.5rem;text-align:center;font-size:1.5rem}#stop{min-height:8rem;font-size:1.5rem;font-weight:800;background:#fff;color:#111}
+.it.SOS,.it.PRESENCIA{color:#fff}.it button{margin-top:.5rem;display:block}.msg{font-size:1.5rem;font-weight:900;text-transform:uppercase;background:#fff;color:#111;border-radius:.5rem;padding:.6rem;margin:.5rem 0;overflow-wrap:anywhere}.big .msg,#alarm .msg{font-size:2.6rem;line-height:1.15}select{width:100%;font:inherit;padding:.75rem;margin:.3rem 0}[hidden]{display:none!important}.big{font-size:1.7rem;font-weight:800;border:4px solid #fff;padding:1.2rem}.big.SOS{background:#d62f45}.big.PRESENCIA{background:#14825a}.big.INTRUSO{background:#f0c000;color:#171200}.big button{width:100%;font-size:1.4rem;background:#fff;color:#111}#upd,#muted{width:100%;background:#f0c000;color:#171200;font-weight:800;margin:.4rem 0}#alarm{position:fixed;inset:0;background:#8f1022;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:1.5rem;text-align:center;font-size:1.5rem}#stop{min-height:8rem;font-size:1.5rem;font-weight:800;background:#fff;color:#111}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.2rem 0 .4rem;text-align:center}
+button.al{display:block;width:100%;max-width:10rem;aspect-ratio:1;margin:0 auto;padding:.5rem;border-radius:50%;border:.55rem solid #20384f;font-weight:900;line-height:1.1;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 0 0 2px #5f86a8,0 .6rem 0 #040a12,0 1rem 1.2rem #0009,inset 0 .5rem .8rem #ffffff55,inset 0 -.7rem 1rem #0006;text-shadow:0 1px 2px #0007;transition:transform .08s}
+button.al.SOS{background:radial-gradient(circle at 35% 28%,#ff8290,#d62f45 45%,#8e1023);color:#fff;font-size:1.45rem;touch-action:none}
+button.al.INTRUSO{background:radial-gradient(circle at 35% 28%,#ffe879,#f0c000 45%,#a97f00);color:#171200;font-size:clamp(.8rem,3.9vw,1.05rem);text-shadow:none;touch-action:manipulation}
+button.al:active,button.al.holding{transform:translateY(.4rem)}button.al.holding{border-color:#fff}
+.cap{margin:1.1rem 0 0;font-size:.85rem;color:#9fc0dc}
 </style></head><body>
-<h1>Círculo Privado <small>v17</small></h1><button id="upd" hidden>🔄 Hay una actualización. Tocá acá.</button><p id="st" role="status"></p><button id="install">📲 Instalar app</button><p id="how"></p>
+<h1>Círculo Privado <small>v18</small></h1><button id="upd" hidden>🔄 Hay una actualización. Tocá acá.</button><p id="st" role="status"></p><button id="install">📲 Instalar app</button><p id="how"></p>
 <section id="join">
 <input id="code" placeholder="Código de invitación" autocomplete="off">
 <input id="nick" placeholder="Tu apodo" maxlength="30">
@@ -25,8 +31,10 @@ input{width:100%;margin:.3rem 0}button{cursor:pointer}
 <button id="muted" hidden></button><button id="mute">🔕 Silenciar notificaciones 8 horas</button>
 <button id="push">🔔 Activar notificaciones</button><p id="ps"></p>
 <select id="mypost"></select>
-<button class="al SOS" data-k="SOS">PÁNICO<br><span class="pp"></span><br><small>mantené apretado</small></button>
-<button class="al INTRUSO" data-k="INTRUSO">HAY MOVIMIENTO<br><span class="pp"></span></button>
+<div class="pair">
+<div><button class="al SOS" data-k="SOS">PÁNICO</button><p class="cap">Mantené apretado<br><b class="pp"></b></p></div>
+<div><button class="al INTRUSO" data-k="INTRUSO">HAY<br>MOVIMIENTO</button><p class="cap">Tocá una vez<br><b class="pp"></b></p></div>
+</div>
 <h2>Avisos (se borran a los 10 minutos)</h2><div id="alerts"></div>
 <h2>Sonido de alarma</h2><select id="tone"><option value="0">Sirena</option><option value="1">Pitidos rápidos</option><option value="2">Campana</option></select><button id="try">🔊 Probar sonido</button>
 <h2>Integrantes</h2><button id="names" hidden></button><button id="hide" hidden>🙈 Ocultar nombres a todos</button><div id="members"></div>
@@ -36,7 +44,7 @@ input{width:100%;margin:.3rem 0}button{cursor:pointer}
 <div id="alarm" hidden><p id="what"></p><button id="stop">DETENER ALARMA · RECIBIDO</button><p>Si no suena, tocá la pantalla.</p></div>
 <script>
 const URL_='https://lgohekrlsifvcnmnpnhg.supabase.co/rest/v1/rpc/',KEY='sb_publishable_EFPEs9FAbZ5RYQpTBloE9A_F5DVR0j_';
-const V=17;
+const V=18;
 const $=id=>document.getElementById(id);
 const COOKIE=v=>document.cookie=`cp=${v};path=${location.pathname};max-age=${v?2592000:0};SameSite=Strict;Secure`;
 let session=localStorage.getItem('cp')||(document.cookie.match(/(?:^|; )cp=([0-9a-f]+)/)||[])[1]||null;
